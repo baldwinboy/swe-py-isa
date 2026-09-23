@@ -1,0 +1,14 @@
+[project]
+name = "swe-py-isa"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.13"
+dependencies = [
+    "pydantic",
+    "pre-commit",
+    "pytest",
+]
+
+[tool.pytest.ini_options]
+pythonpath = "."
+testpaths = ["src/tests"]
