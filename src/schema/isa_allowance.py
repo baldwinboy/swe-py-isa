@@ -1,13 +1,14 @@
+import datetime as dt
 import enum
 from decimal import Decimal
 from typing import List
 
 from pydantic import BaseModel, Field
-import datetime as dt
 
 
 class AccountType(enum.Enum):
     ISA = enum.auto()
+    Flexible_ISA = enum.auto()
     Lifetime_ISA = enum.auto()
 
 
@@ -18,7 +19,7 @@ class Transaction(BaseModel):
 
 class Client(BaseModel):
     id: int
-    accounts: List['Account'] = Field(default_factory=list)
+    accounts: List["Account"] = Field(default_factory=list)
 
 
 class Account(BaseModel):

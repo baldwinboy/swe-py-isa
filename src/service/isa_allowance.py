@@ -14,20 +14,26 @@ def calculate_isa_allowance_for_single_account(
     """
     # Get the default allowance for the account type
     if not allowance:
-        if account.account_type == AccountType.ISA:
+        if (
+            account.account_type == AccountType.ISA
+            or account.account_type == AccountType.Flexible_ISA
+        ):
             allowance = ISA_ANNUAL_ALLOWANCE
         elif account.account_type == AccountType.Lifetime_ISA:
             allowance = LISA_ANNUAL_ALLOWANCE
         else:
-            raise ValueError("Invalid account type, must be one of: ISA, Lifetime ISA")
+            raise ValueError(
+                f"Invalid account type, must be one of: {', '.join([account_type.name for account_type in AccountType])}"
+            )
 
     # Loop through transactions
     for transaction in account.transactions:
         # Skip transactions outside the given tax year
         if get_tax_year_from_date(transaction.transaction_date) != tax_year:
             continue
-        # Skip withdrawals as these do not restore allowance
-        if transaction.amount < 0:
+        # Skip withdrawals if account type is not flexible
+        # Lifetime ISAs are always flexible
+        if transaction.amount < 0 and account.account_type == AccountType.ISA:
             continue
         allowance -= transaction.amount
 

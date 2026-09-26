@@ -51,6 +51,31 @@ class TestIsaAllowanceCalculatorStep1(TestCase):
         assert remaining == Decimal(5_000)
 
 
+class TestIsaAllowanceCalculatorStep2(TestCase):
+    def test_simple_flexible_isa_allowance_calculator_with_withdrawal(self) -> None:
+        client = Client(id=1)
+        account = Account(
+            id=1,
+            account_type=AccountType.Flexible_ISA,
+            transactions=[
+                Transaction(
+                    amount=Decimal(5_000), transaction_date=dt.date(2024, 5, 10)
+                ),
+                Transaction(
+                    amount=Decimal(10_000), transaction_date=dt.date(2024, 5, 10)
+                ),
+                Transaction(
+                    amount=Decimal(-10_000), transaction_date=dt.date(2024, 6, 10)
+                ),
+            ],
+        )
+        client.accounts.append(account)
+        remaining = calculate_isa_allowance_for_account(
+            client=client, account=account, tax_year=2024
+        )
+        assert remaining == Decimal(15_000)
+
+
 class TestIsaAllowanceCalculatorStep5(TestCase):
     def test_combined_isa_and_lisa_with_large_isa_contributions(self) -> None:
         """
