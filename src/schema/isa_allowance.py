@@ -20,6 +20,7 @@ class Transaction(BaseModel):
 class Client(BaseModel):
     id: int
     accounts: List["Account"] = Field(default_factory=list)
+    aps_transfers: List[Transaction] = Field(default_factory=list)
 
 
 class Account(BaseModel):

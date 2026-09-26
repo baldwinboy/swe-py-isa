@@ -218,4 +218,37 @@ class TestIsaAllowanceCalculatorStep6(TestCase):
 
         * APS Transfer into an ISA of 40k
         """
-        pass
+        client = Client(
+            id=1,
+            aps_transfers=[
+                Transaction(
+                    amount=Decimal(20_000), transaction_date=dt.date(2024, 4, 9)
+                ),
+                Transaction(
+                    amount=Decimal(6_000), transaction_date=dt.date(2025, 4, 9)
+                ),
+            ],
+        )
+        isa_account = Account(
+            id=1,
+            account_type=AccountType.ISA,
+            transactions=[
+                Transaction(
+                    amount=Decimal(17_000), transaction_date=dt.date(2024, 5, 10)
+                )
+            ],
+        )
+        lisa_account = Account(
+            id=2, account_type=AccountType.Lifetime_ISA, transactions=[]
+        )
+        client.accounts.extend([isa_account, lisa_account])
+
+        lisa_remaining = calculate_isa_allowance_for_account(
+            client=client, account=lisa_account, tax_year=2024
+        )
+        assert lisa_remaining == Decimal(23_000)
+
+        isa_remaining = calculate_isa_allowance_for_account(
+            client=client, account=isa_account, tax_year=2024
+        )
+        assert isa_remaining == Decimal(23_000)

@@ -5,8 +5,27 @@ from .constants import ISA_ANNUAL_ALLOWANCE, LISA_ANNUAL_ALLOWANCE
 from .dateutils import get_tax_year_from_date
 
 
+def calculate_aps_transfer_allowance_for_client(
+    client: Client,
+    tax_year: int = 2024,
+):
+    """
+    Calculate the APS transfer allowance for a client in a given tax year
+    """
+    return sum(
+        [
+            transfer.amount
+            for transfer in client.aps_transfers
+            if get_tax_year_from_date(transfer.transaction_date) == tax_year
+        ]
+    )
+
+
 def calculate_isa_allowance_for_single_account(
-    account: Account, tax_year: int = 2024, allowance: int | None = None
+    account: Account,
+    tax_year: int = 2024,
+    allowance: int | None = None,
+    aps_transfer: int | None = None,
 ):
     """
     Calculate the remaining ISA allowance for a given account,
@@ -25,6 +44,9 @@ def calculate_isa_allowance_for_single_account(
             raise ValueError(
                 f"Invalid account type, must be one of: {', '.join([account_type.name for account_type in AccountType])}"
             )
+        # Top up with APS transfer, if any
+        if aps_transfer:
+            allowance += aps_transfer
 
     # Loop through transactions
     for transaction in account.transactions:
@@ -53,22 +75,32 @@ def calculate_isa_allowance_for_account(
     * Contributions from other ISA accounts under a client can influence the remaining allowance.
     """
     # Find the account matching the account passed through
-    client_accounts = client.accounts.copy()
+    client_accounts = client.accounts
     client_account_indices = [
         i for i, e in enumerate(client_accounts) if e.id == account.id
     ]
     if not len(client_account_indices):
         raise ValueError("Account must belong to client")
     client_account_index = client_account_indices.pop()
-    client_account = client_accounts.pop(client_account_index)
+    client_account = client_accounts[client_account_index]
+
+    # Calculate APS transfer
+    aps_transfer = None
+    if len(client.aps_transfers):
+        aps_transfer = calculate_aps_transfer_allowance_for_client(client, tax_year)
 
     # If there are no other accounts, return ISA allowance for single account
-    if len(client_accounts) == 0:
-        return calculate_isa_allowance_for_single_account(client_account, tax_year)
+    if len(client_accounts) == 1:
+        return calculate_isa_allowance_for_single_account(
+            client_account, tax_year, aps_transfer=aps_transfer
+        )
 
-    # If there are other accounts, then treat the allowance strictly as the default ISA allowance
+    # If there are other accounts, then treat the allowance strictly as the default ISA allowance + APS transfers, if any
     allowance = ISA_ANNUAL_ALLOWANCE
-    for acc in client.accounts:
+    if aps_transfer:
+        allowance += aps_transfer
+
+    for acc in client_accounts:
         allowance = calculate_isa_allowance_for_single_account(acc, tax_year, allowance)
         if allowance == 0:
             break
