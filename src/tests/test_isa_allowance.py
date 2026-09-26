@@ -76,6 +76,55 @@ class TestIsaAllowanceCalculatorStep2(TestCase):
         assert remaining == Decimal(15_000)
 
 
+class TestIsaAllowanceCalculatorStep3(TestCase):
+    def test_multiple_accounts_mixed_flexibility(self) -> None:
+        client = Client(id=1)
+        flex_account = Account(
+            id=1,
+            account_type=AccountType.Flexible_ISA,
+            transactions=[
+                Transaction(
+                    amount=Decimal(4_000), transaction_date=dt.date(2024, 5, 10)
+                ),
+                Transaction(
+                    amount=Decimal(5_000), transaction_date=dt.date(2024, 5, 10)
+                ),
+                Transaction(
+                    amount=Decimal(-4_000), transaction_date=dt.date(2024, 6, 10)
+                ),
+            ],
+        )
+        non_flex_account = Account(
+            id=2,
+            account_type=AccountType.ISA,
+            transactions=[
+                Transaction(
+                    amount=Decimal(10_000), transaction_date=dt.date(2024, 5, 10)
+                ),
+                Transaction(
+                    amount=Decimal(4_000), transaction_date=dt.date(2024, 5, 10)
+                ),
+                Transaction(
+                    amount=Decimal(-10_000), transaction_date=dt.date(2024, 6, 10)
+                ),
+                Transaction(
+                    amount=Decimal(10_000), transaction_date=dt.date(2025, 6, 10)
+                ),
+            ],
+        )
+        client.accounts.extend([flex_account, non_flex_account])
+
+        flex_remaining = calculate_isa_allowance_for_account(
+            client=client, account=flex_account, tax_year=2024
+        )
+        assert flex_remaining == Decimal(1_000)
+
+        non_flex_remaining = calculate_isa_allowance_for_account(
+            client=client, account=non_flex_account, tax_year=2024
+        )
+        assert non_flex_remaining == Decimal(1_000)
+
+
 class TestIsaAllowanceCalculatorStep5(TestCase):
     def test_combined_isa_and_lisa_with_large_isa_contributions(self) -> None:
         """
