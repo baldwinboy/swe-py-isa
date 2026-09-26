@@ -125,6 +125,51 @@ class TestIsaAllowanceCalculatorStep3(TestCase):
         assert non_flex_remaining == Decimal(1_000)
 
 
+class TestIsaAllowanceCalculatorStep4(TestCase):
+    def test_simple_lisa_allowance_calculator(self) -> None:
+        client = Client(id=1)
+        account = Account(
+            id=1,
+            account_type=AccountType.Lifetime_ISA,
+            transactions=[
+                Transaction(
+                    amount=Decimal(5_000), transaction_date=dt.date(2024, 5, 10)
+                ),
+                Transaction(
+                    amount=Decimal(10_000), transaction_date=dt.date(2024, 5, 10)
+                ),
+            ],
+        )
+        client.accounts.append(account)
+        remaining = calculate_isa_allowance_for_account(
+            client=client, account=account, tax_year=2024
+        )
+        assert remaining == Decimal(0)
+
+    def test_lisa_allowance_calculator_with_withdrawal(self) -> None:
+        client = Client(id=1)
+        account = Account(
+            id=1,
+            account_type=AccountType.Lifetime_ISA,
+            transactions=[
+                Transaction(
+                    amount=Decimal(2_500), transaction_date=dt.date(2024, 5, 10)
+                ),
+                Transaction(
+                    amount=Decimal(10_000), transaction_date=dt.date(2024, 5, 10)
+                ),
+                Transaction(
+                    amount=Decimal(-10_000), transaction_date=dt.date(2024, 6, 10)
+                ),
+            ],
+        )
+        client.accounts.append(account)
+        remaining = calculate_isa_allowance_for_account(
+            client=client, account=account, tax_year=2024
+        )
+        assert remaining == Decimal(1_500)
+
+
 class TestIsaAllowanceCalculatorStep5(TestCase):
     def test_combined_isa_and_lisa_with_large_isa_contributions(self) -> None:
         """

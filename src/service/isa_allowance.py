@@ -37,7 +37,7 @@ def calculate_isa_allowance_for_single_account(
             continue
         allowance -= transaction.amount
 
-    return allowance
+    return max(allowance, 0)
 
 
 def calculate_isa_allowance_for_account(
@@ -67,10 +67,10 @@ def calculate_isa_allowance_for_account(
         return calculate_isa_allowance_for_single_account(client_account, tax_year)
 
     # If there are other accounts, then treat the allowance strictly as the default ISA allowance
-    allowance = calculate_isa_allowance_for_single_account(
-        client_account, tax_year, ISA_ANNUAL_ALLOWANCE
-    )
-    for acc in client_accounts:
+    allowance = ISA_ANNUAL_ALLOWANCE
+    for acc in client.accounts:
         allowance = calculate_isa_allowance_for_single_account(acc, tax_year, allowance)
+        if allowance == 0:
+            break
 
     return allowance
